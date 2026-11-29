@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="/happybirthdayanya/">
+<meta name="robots" content="noindex,nofollow">
+<style>html.locked body{visibility:hidden}</style><script>document.documentElement.className="locked"</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Happy Birthday Anya</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Chewy&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: giddy and playful, a present from a friend
+   IDEA: the whole screen is a kawaii gift box; inside is a balloon-popping game that builds a collage
+   PICTURE: real OpenClipart cartoons (gift, bow, cat, favorites) + Anya's photos pinned as polaroids
+   COLOUR and TYPE: bubblegum pinks, coral ribbon; Chewy titles, Nunito UI
+   LAYOUT: one full-viewport scene, no scrolling; HUD on top, collage grid fills the rest */
+:root{color-scheme:light;--H:100vh;--pink:#ff4fa3;--deep:#d4127a;--ink:#5a0f3c;--paper:#ffe3ef}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--paper);color:var(--ink);font:800 16px/1.3 Nunito,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+img{display:block;-webkit-user-drag:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible{outline:3px solid var(--deep);outline-offset:3px;border-radius:12px}
+
+/* ---------- game stage (inside the box) ---------- */
+#stage{position:fixed;inset:0;overflow:hidden;touch-action:none;
+  background:radial-gradient(circle,#fff6fa 0 18%,transparent 19%) 0 0/46px 46px,radial-gradient(circle,#ffd0e4 0 12%,transparent 13%) 23px 23px/46px 46px,var(--paper)}
+.hud{position:absolute;left:0;right:0;top:0;height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 max(3vw,12px);z-index:6;pointer-events:none}
+.hud h1{margin:0;font:400 clamp(20px,3.4vw,30px)/1 Chewy,cursive;color:var(--pink);text-shadow:0 2px 0 #fff,0 4px 0 #ffc2dd}
+.count{background:#fff;border-radius:999px;padding:7px 14px;color:var(--deep);box-shadow:0 3px 0 #ffc2dd;font-size:15px;white-space:nowrap}
+#board{position:absolute;inset:0;z-index:2}
+#sky{position:absolute;inset:0;z-index:4;pointer-events:none}
+.it{position:absolute;left:0;top:0;transform:translate(-50%,-50%) rotate(var(--r,0deg));touch-action:none;transition:transform .2s}
+.it.ph{background:#fff;padding:calc(var(--w)*.05) calc(var(--w)*.05) calc(var(--w)*.16);border-radius:3px;box-shadow:0 8px 18px #a1155a40}
+.it.ph img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:2px;background:#ffd3e6}
+.it.ph::before{content:"";position:absolute;top:-7%;left:50%;width:42%;height:9%;translate:-50% 0;rotate:-4deg;background:#ffb7d5cc;box-shadow:0 1px 2px #0002}
+.it.st img{width:100%;height:auto;filter:drop-shadow(0 5px 5px #a1155a38)}
+.spin{animation:spin 2.6s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+.it.cd .np{position:absolute;left:50%;top:calc(100% - var(--w)*.3);translate:-50% 0;display:flex;align-items:center;gap:6px;white-space:nowrap;background:#fff;color:var(--deep);font:900 max(11px,calc(var(--w)*.085))/1 Nunito,sans-serif;padding:6px 11px 6px 9px;border-radius:999px;box-shadow:0 3px 0 #ffb1d3,0 6px 12px #a1155a30}
+.eq{display:flex;align-items:flex-end;gap:2px;height:1em}.eq i{width:3px;background:var(--pink);border-radius:2px;animation:eq .9s ease-in-out infinite}.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}
+@keyframes eq{0%,100%{height:30%}50%{height:100%}}
+.done .it{cursor:grab}.done .it:active{cursor:grabbing}
+.it.lift{transform:translate(-50%,-50%) rotate(0deg) scale(1.08);transition:transform .15s;z-index:999!important}
+
+.bal{position:absolute;left:0;top:0;width:var(--B);pointer-events:auto;touch-action:none;will-change:transform}
+.bal .bimg{width:100%}
+.bal .cargo{display:block;margin:-2px auto 0;pointer-events:none}
+.bal .cargo.ph{width:86%;background:#fff;padding:5% 5% 14%;box-shadow:0 4px 10px #a1155a40;rotate:-4deg}
+.bal .cargo.ph img{width:100%;aspect-ratio:3/4;object-fit:cover}
+.bal .cargo.st img{width:100%;height:auto;margin:0 auto}
+.bal.pop .bimg{animation:burst .18s ease-out forwards}
+@keyframes burst{to{transform:scale(1.5);opacity:0}}
+
+.hint{position:absolute;left:50%;top:42%;translate:-50% -50%;z-index:7;pointer-events:none;text-align:center;font:400 clamp(34px,8vw,64px)/1 Chewy,cursive;color:#fff;text-shadow:0 4px 0 var(--pink),0 8px 0 #ffb1d3;opacity:0;transition:opacity .4s,scale .4s;scale:.8}
+.hint.on{opacity:1;scale:1}
+
+#finale{position:absolute;inset:0;z-index:8;display:grid;place-content:center;justify-items:center;gap:18px;pointer-events:none;opacity:0;transition:opacity .3s}
+#finale.on{opacity:1}
+#finale::before{content:"";position:absolute;left:50%;top:50%;width:min(100vw,900px);height:min(42vh,360px);translate:-50% -50%;background:radial-gradient(closest-side,#ffe3eff0 0%,#ffe3efc0 55%,transparent);z-index:-1}
+.done .hud h1{opacity:0;transition:opacity .3s}
+#finale h2{margin:0;text-align:center;font:400 clamp(48px,11vw,120px)/.95 Chewy,cursive;color:#fff;text-wrap:balance;
+  text-shadow:0 5px 0 var(--pink),0 10px 0 var(--deep),0 18px 28px #7a0a4566;animation:none}
+#finale.on h2{animation:pop .9s cubic-bezier(.2,1.6,.4,1) both}
+#finale h2 span{display:block;font-size:1.3em}
+@keyframes pop{0%{scale:0;rotate:-12deg}100%{scale:1;rotate:-3deg}}
+.btn{pointer-events:auto;min-height:48px;padding:12px 26px;border-radius:999px;background:#fff;color:var(--deep);font-size:17px;box-shadow:0 5px 0 #ffb1d3,0 10px 20px #a1155a33}
+.btn:active{translate:0 3px;box-shadow:0 2px 0 #ffb1d3}
+
+#cat{position:fixed;left:max(2vw,8px);bottom:-2px;width:clamp(84px,17vmin,160px);z-index:40;touch-action:manipulation;transition:width .5s}
+.ingame #cat{width:clamp(62px,11vmin,110px)}
+#cat img{width:100%}
+#cat.hop img{animation:hop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes hop{40%{transform:translateY(-38%) rotate(-8deg)}}
+
+/* ---------- the full-screen gift box ---------- */
+#box{position:fixed;inset:0;z-index:30;overflow:hidden;cursor:pointer;
+  --bow:min(78vw,34vh,420px);--top:calc(var(--bow)*.47 + 6px);--F:min(94vw,60vh,620px);--bh:calc(var(--H) - var(--top));--fy:calc((var(--bh) - var(--F))/2);
+  background:radial-gradient(circle,#fff6fa 0 18%,transparent 19%) 0 0/46px 46px,var(--paper)}
+#box .gift{position:absolute;inset:0;transform-origin:50% 100%}
+.body,.lid{background:radial-gradient(120% 90% at 86% 0%,#ffc9f4 0%,#ff9ee4 26%,#fe66d5 60%,#fd57cf 100%);background-size:100vw var(--bh);background-position:0 0}
+.body{position:absolute;left:0;right:0;top:var(--top);height:var(--bh)}
+.vrib{position:absolute;top:0;bottom:0;left:calc(50% - var(--F)*.084);width:calc(var(--F)*.168);background:linear-gradient(#f38383,#f36a69 35%,#f93232)}
+.hrib{position:absolute;left:0;right:0;top:calc(var(--fy) + var(--F)*.425);height:calc(var(--F)*.165);background:linear-gradient(#f74d4c,#f63c3b)}
+.face{position:absolute;left:calc(50% - var(--F)*.517);top:var(--fy);width:var(--F);height:var(--F);pointer-events:none}
+.eye{position:absolute;top:calc(var(--F)*.186);width:calc(var(--F)*.229);transform-origin:50% 50%;animation:blink 4.5s infinite}
+.eye.l{left:calc(var(--F)*.1815)}.eye.r{left:calc(var(--F)*.6355)}
+.mouth{position:absolute;left:calc(var(--F)*.3895);top:calc(var(--F)*.449);width:calc(var(--F)*.197)}
+@keyframes blink{0%,92%,100%{transform:none}95%{transform:scaleY(.1)}}
+.lid{position:absolute;left:-1vw;right:-1vw;top:var(--top);height:calc(var(--F)*.15);background-size:102vw var(--bh);box-shadow:0 5px 0 #c4148a33,0 12px 18px #9e0f6e2e;z-index:2}
+.lid .vrib{left:calc(50% - var(--F)*.084)}
+.bow{position:absolute;left:50%;bottom:calc(100% - var(--bow)*.09);width:var(--bow);translate:-50% 0;filter:drop-shadow(0 6px 6px #9e0f6e33)}
+.tag{position:absolute;left:min(calc(50% + var(--bow)*.36),calc(100vw - 150px));top:calc(var(--F)*.06);rotate:10deg;background:#fff;color:var(--deep);font:700 clamp(20px,3.4vmin,30px)/1 Caveat,cursive;padding:6px 14px 8px 18px;border-radius:6px 14px 14px 6px;box-shadow:0 4px 10px #9e0f6e33;white-space:nowrap}
+.tag::before{content:"";position:absolute;left:7px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#ffd3e6}
+.tap{position:absolute;left:50%;bottom:max(4vh,22px);translate:-50% 0;z-index:3;background:#fff;color:var(--deep);border-radius:999px;padding:12px 24px;font-size:17px;box-shadow:0 5px 0 #c4148a55;animation:nudge 1.6s ease-in-out infinite;white-space:nowrap}
+@keyframes nudge{50%{transform:translateY(-6px)}}
+.glow{position:absolute;left:50%;top:var(--top);width:120vw;height:60vh;translate:-50% -50%;background:radial-gradient(closest-side,#fffbe8,#fff3fa88 45%,transparent);opacity:0;z-index:1;pointer-events:none}
+#box.shake .gift{animation:shake .65s ease-in-out}
+@keyframes shake{0%,100%{transform:none}15%{transform:rotate(-1.6deg) scale(1.01)}35%{transform:rotate(1.4deg) scale(1.02)}55%{transform:rotate(-1.2deg)}75%{transform:rotate(.8deg) scale(1.01)}}
+#box.open .lid{animation:lidoff 1s cubic-bezier(.45,-.25,.75,.6) forwards}
+@keyframes lidoff{30%{transform:translateY(-5vh) rotate(-3deg)}100%{transform:translateY(calc(-1 * var(--H))) rotate(-22deg)}}
+#box.open .eye{animation:none;transform:scaleY(.12)}
+#box.open .glow{animation:glow 1.4s ease-out forwards}
+@keyframes glow{30%{opacity:1}100%{opacity:0}}
+#box.open .tap{opacity:0;transition:opacity .2s}
+#box.drop .body{transition:transform .8s cubic-bezier(.55,0,.8,.4);transform:translateY(calc(var(--H) + 20px))}
+#box.drop{background:transparent;transition:background .3s}
+
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+@media(prefers-reduced-motion:reduce){.eye,.tap{animation:none!important}}
+</style>
+</head>
+<body>
+
+<main id="stage" aria-label="Balloon game">
+  <div class="hud"><h1>Happy Birthday Anya</h1><div class="count" id="count" aria-live="polite">0 / 18</div></div>
+  <div id="board"></div>
+  <div id="sky"></div>
+  <div class="hint" id="hint">pop the balloons!</div>
+  <div id="finale">
+    <h2>Happy Birthday <span>Anya!</span></h2>
+    <button class="btn" id="again">Play again</button>
+  </div>
+</main>
+
+<div id="box" role="button" tabindex="0" aria-label="Open your present">
+  <div class="gift">
+    <div class="glow"></div>
+    <div class="body">
+      <div class="vrib"></div>
+      <div class="hrib"></div>
+      <div class="face">
+        <img class="eye l" src="art/eye0.webp" alt="">
+        <img class="eye r" src="art/eye1.webp" alt="">
+        <img class="mouth" src="art/mouth.webp" alt="">
+      </div>
+    </div>
+    <div class="lid">
+      <div class="vrib"></div>
+      <img class="bow" src="art/bow.webp" alt="">
+      <span class="tag">for anya ♡</span>
+    </div>
+  </div>
+  <span class="tap">tap to open</span>
+</div>
+
+<button id="cat" aria-label="Cat"><img src="art/cat.webp" alt="Cartoon cat"></button>
+
+<canvas id="fx"></canvas>
+
+<script>
+function startApp(PHOTO_SRC){
+const $=id=>document.getElementById(id);
+const stage=$('stage'),board=$('board'),sky=$('sky'),box=$('box'),cat=$('cat'),hint=$('hint'),fin=$('finale'),countEl=$('count');
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PHOTOS=[['photo1.jpg','50% 22%'],['photo2.jpg','50% 38%'],['photo3.jpg','50% 50%'],['photo4.jpg','50% 50%'],['photo5.jpg','50% 25%'],['photo6.jpg','50% 35%'],['photo7.jpg','50% 40%']];
+const STICKERS=[['steakfrites',.471],['pig2',1.315],['swimmer',.758],['softball',1.026],['taxi',.519],['lipstick',4.8],['socks',.9],['icecream',2.5],['distorted',1],['cd',1.32],['cake',.618],['jelly',.664]];
+const ITEMS=[...PHOTOS.map(([f,p],i)=>({t:'ph',src:PHOTO_SRC[i],pos:p,i})),...STICKERS.map(([k,ar])=>({t:'st',k,src:'art/'+k+'.webp',ar}))];
+const TOTAL=ITEMS.length;
+const TINTS=['none','hue-rotate(-28deg) saturate(.8) brightness(1.18)','hue-rotate(-55deg) brightness(1.08)','hue-rotate(-85deg) saturate(.85) brightness(1.15)','hue-rotate(12deg) brightness(1.12)'];
+let W=innerWidth,H=innerHeight,slots=null,queue=[],live=[],placed=[],got=0,phN=0,stN=0,playing=false,last=0,spawnT=0,raf=0;
+
+function setVH(){W=innerWidth;H=innerHeight;document.documentElement.style.setProperty('--H',H+'px')}
+setVH();
+
+/* seeded random for a stable collage */
+let seed=7;const rnd=()=>((seed=(seed*16807)%2147483647)/2147483647);
+function shuffle(a,r=Math.random){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* ---------- collage slots ---------- */
+function layout(){
+  const top=62,bh=H-top-6,ratio=W/bh;let cols,rows,pIdx,skip=[];
+  if(ratio>=1.25){cols=7;rows=3;pIdx=[0,2,5,8,12,15,19];skip=[10,17]}
+  else if(ratio>=.8){cols=5;rows=4;pIdx=[0,3,6,9,10,13,17];skip=[12]}
+  else{cols=3;rows=7;pIdx=[0,2,4,6,8,15,17];skip=[10,13]}
+  const cw=W/cols,ch=bh/rows;seed=11;
+  const ph=[],st=[];
+  for(let i=0;i<cols*rows;i++){
+    if(skip.includes(i))continue;
+    const c=i%cols,r=Math.floor(i/cols);
+    const s={x:(c+.5)*cw+(rnd()-.5)*cw*.22,y:top+(r+.5)*ch+(rnd()-.5)*ch*.2,r:(rnd()-.5)*18,cw,ch};
+    (pIdx.includes(i)?ph:st).push(s);
+  }
+  seed=23;shuffle(ph,rnd);
+  const cx0=W/2,cy0=top+bh/2,sc=p=>Math.hypot((p.x-cx0)/W,(p.y-cy0)/bh)-((p.x<W*.22&&p.y>top+bh*.72)?1:0),far=(a,b)=>sc(b)-sc(a);
+  st.sort(far);
+  const pri=['cd','steakfrites','jelly','pig2','socks','distorted'],rest=STICKERS.map(s=>s[0]).filter(k=>!pri.includes(k));
+  const order=[...pri,...rest],stMap={};order.forEach((k,i)=>stMap[k]=st[i]);
+  slots={ph,stMap};
+}
+function sizeFor(item,s){
+  if(item.t==='ph')return Math.min(s.cw*1.04,s.ch*1.3/1.41);
+  return Math.min(s.cw*.92,s.ch*.92/item.ar);
+}
+function placeEl(el,item,s){
+  const w=sizeFor(item,s),h=item.t==='ph'?w*1.41:w*item.ar,hw=item.k==='cd'?Math.max(w,175)/2+6:w/2-6;
+  const x=Math.max(hw,Math.min(W-hw,s.x)),y=Math.max(60+h/2-14,Math.min(H-h/2+6,s.y));
+  el.style.left=x+'px';el.style.top=y+'px';el.style.width=w+'px';el.style.setProperty('--w',w+'px');el.style.setProperty('--r',s.r+'deg');
+}
+
+/* ---------- confetti ---------- */
+const cv=$('fx'),cx=cv.getContext('2d');let parts=[],fxRaf=0;
+const COLS=['#ff4fa3','#ffb1d3','#ffffff','#d4127a','#ffd166','#fe66d5','#f93232'];
+function burst(x,y,n,spread=2.6,pow=11,cols=COLS){
+  if(calm)return;
+  for(let i=0;i<n;i++){const a=-Math.PI/2+(Math.random()-.5)*spread,s=3+Math.random()*pow;
+    parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,w:5+Math.random()*7,h:7+Math.random()*9,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[i%cols.length],l:0})}
+  if(!fxRaf)fxRaf=requestAnimationFrame(fxTick);
+}
+function fxTick(){
+  const d=devicePixelRatio||1;if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=W*d;cv.height=H*d}
+  cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,W,H);
+  parts=parts.filter(p=>p.l<240&&p.y<H+40);
+  for(const p of parts){p.vy+=.26;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.l++;
+    cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.l/7)));cx.restore()}
+  fxRaf=parts.length?requestAnimationFrame(fxTick):0;
+}
+
+/* ---------- balloons ---------- */
+function balloonSize(){return Math.max(64,Math.min(112,Math.min(W,H)*.16))}
+function spawn(){
+  if(!queue.length)return;
+  const item=queue.shift(),B=balloonSize();
+  const el=document.createElement('button');el.className='bal';el.setAttribute('aria-label','Pop balloon');
+  el.style.setProperty('--B',B+'px');
+  const tint=TINTS[Math.floor(Math.random()*TINTS.length)];
+  const cargo=item.t==='ph'
+    ?`<span class="cargo ph"><img src="${item.src}" alt="" style="object-position:${item.pos}"></span>`
+    :`<span class="cargo st" style="width:${Math.min(.95,1.05/(item.k==='cd'?1:item.ar))*100}%"><img src="${item.src}" alt=""${item.k==='cd'?' class="spin"':''}></span>`;
+  el.innerHTML=`<img class="bimg" src="art/balloon.webp" alt="" style="filter:${tint}">${cargo}`;
+  sky.appendChild(el);
+  const b={el,item,B,x:B*.1+Math.random()*Math.max(10,W-B*1.3),y:H+20,vy:(H-60)/(6.2+Math.random()*2.2),amp:8+Math.random()*16,ph:Math.random()*6.28,t:0,dead:false};
+  el.addEventListener('pointerdown',e=>{e.preventDefault();pop(b)});
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pop(b)}});
+  live.push(b);
+}
+function tick(now){
+  const dt=Math.min(.05,(now-(last||now))/1000);last=now;
+  if(playing){
+    spawnT-=dt;
+    const cap=W<600?4:6;
+    if(spawnT<=0&&live.length<cap&&queue.length){spawn();spawnT=.75+Math.random()*.6}
+    for(const b of live){
+      b.t+=dt;b.y-=b.vy*dt;
+      const x=b.x+Math.sin(b.t*1.4+b.ph)*b.amp,rot=Math.sin(b.t*1.1+b.ph)*5;
+      b.el.style.transform=`translate(${x}px,${b.y}px) rotate(${rot}deg)`;
+      if(b.y<62)pop(b);
+    }
+    live=live.filter(b=>!b.dead);
+  }
+  raf=requestAnimationFrame(tick);
+}
+function pop(b){
+  if(b.dead||!playing)return;b.dead=true;live=live.filter(x=>x!==b);
+  const br=b.el.querySelector('.bimg').getBoundingClientRect();
+  const cr=b.el.querySelector('.cargo').getBoundingClientRect();
+  burst(br.left+br.width/2,br.top+br.height*.3,26,6.28,7);
+  b.el.classList.add('pop');b.el.querySelector('.cargo').style.visibility='hidden';
+  setTimeout(()=>b.el.remove(),200);
+  addToBoard(b.item,cr);
+  got++;countEl.textContent=got+' / '+TOTAL;
+  if(got===TOTAL)setTimeout(finale,800);
+}
+function addToBoard(item,from){
+  const s=item.t==='ph'?slots.ph[phN++]:slots.stMap[item.k];
+  const el=document.createElement('div');el.className='it '+item.t;
+  el.innerHTML=item.t==='ph'?`<img src="${item.src}" alt="Photo of Anya" style="object-position:${item.pos}">`
+    :item.k==='cd'?`<img class="spin" src="${item.src}" alt="CD"><span class="np"><b class="eq"><i></i><i></i><i></i></b>Sublime · What I Got</span>`
+    :`<img src="${item.src}" alt="">`;
+  if(item.k==='cd')el.classList.add('cd');
+  el.style.zIndex=placed.length+1;
+  board.appendChild(el);placeEl(el,item,s);
+  const rec={el,item,s};placed.push(rec);bindDrag(rec);
+  if(calm||!from)return;
+  const to=el.getBoundingClientRect(),sc=from.width/Math.max(1,to.width);
+  const dx=(from.left+from.width/2)-(to.left+to.width/2),dy=(from.top+from.height/2)-(to.top+to.height/2);
+  el.animate([{transform:`translate(-50%,-50%) translate(${dx}px,${dy}px) scale(${sc}) rotate(0deg)`},{transform:`translate(-50%,-50%) rotate(${s.r}deg)`}],{duration:700,easing:'cubic-bezier(.2,1.25,.4,1)'});
+}
+
+/* ---------- drag + tap after the finale ---------- */
+let zTop=100;
+function bindDrag(rec){
+  const el=rec.el;let sx,sy,ox,oy,moved=false,down=false;
+  el.addEventListener('pointerdown',e=>{
+    if(!stage.classList.contains('done'))return;
+    down=true;moved=false;sx=e.clientX;sy=e.clientY;ox=parseFloat(el.style.left);oy=parseFloat(el.style.top);
+    el.setPointerCapture(e.pointerId);el.style.zIndex=++zTop;el.classList.add('lift');
+  });
+  el.addEventListener('pointermove',e=>{
+    if(!down)return;const dx=e.clientX-sx,dy=e.clientY-sy;
+    if(Math.abs(dx)+Math.abs(dy)>6)moved=true;
+    el.style.left=Math.max(0,Math.min(W,ox+dx))+'px';el.style.top=Math.max(40,Math.min(H,oy+dy))+'px';
+  });
+  const up=()=>{if(!down)return;down=false;el.classList.remove('lift');
+    if(moved){rec.s={...rec.s,x:parseFloat(el.style.left),y:parseFloat(el.style.top)}}
+    else el.animate([{rotate:'0deg'},{rotate:'-12deg'},{rotate:'10deg'},{rotate:'0deg'}],{duration:450});
+  };
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+}
+
+/* ---------- game flow ---------- */
+function startGame(){
+  document.body.classList.add('ingame');
+  board.innerHTML='';sky.innerHTML='';placed=[];live=[];got=0;phN=0;stN=0;
+  countEl.textContent='0 / '+TOTAL;stage.classList.remove('done');fin.classList.remove('on');
+  layout();queue=shuffle(ITEMS.slice());
+  playing=true;spawnT=.3;
+  hint.classList.add('on');setTimeout(()=>hint.classList.remove('on'),2200);
+}
+function finale(){
+  playing=false;stage.classList.add('done');fin.classList.add('on');
+  hopCat();
+  burst(W/2,H*.45,160,6.28,14);
+  setTimeout(()=>burst(W*.15,H,70,1.2,16),300);
+  setTimeout(()=>burst(W*.85,H,70,1.2,16),500);
+}
+$('again').addEventListener('click',startGame);
+/* a tap that just misses still pops the closest balloon */
+stage.addEventListener('pointerdown',e=>{
+  if(!playing||e.target.closest('.bal'))return;
+  let best=null,bd=1e9;
+  for(const b of live){const r=b.el.getBoundingClientRect(),d=Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2));if(d<bd){bd=d;best=b}}
+  if(best&&bd<Math.max(140,best.B*1.8))pop(best);
+});
+
+function hopCat(){cat.classList.remove('hop');void cat.offsetWidth;cat.classList.add('hop')}
+cat.addEventListener('click',hopCat);
+
+/* ---------- opening the box ---------- */
+let opening=false;
+function openBox(){
+  if(opening)return;opening=true;
+  if(calm){box.remove();startGame();return}
+  box.classList.add('shake');
+  setTimeout(()=>{
+    box.classList.remove('shake');box.classList.add('open');hopCat();
+    burst(W/2,parseFloat(getComputedStyle(box.querySelector('.body')).top)||H*.25,140,2.4,15);
+  },650);
+  setTimeout(()=>{box.classList.add('drop');startGame()},1250);
+  setTimeout(()=>box.remove(),2200);
+}
+box.addEventListener('click',openBox);
+box.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openBox()}});
+
+addEventListener('resize',()=>{
+  setVH();if(!slots)return;layout();
+  let n=0;
+  for(const rec of placed){rec.s=rec.item.t==='ph'?slots.ph[n++]:slots.stMap[rec.item.k];placeEl(rec.el,rec.item,rec.s)}
+});
+/* preload art so balloons never appear empty */
+ITEMS.forEach(it=>{const im=new Image();im.src=it.src});
+raf=requestAnimationFrame(tick);
+}
+</script>
+<script>
+/* photos are AES-GCM encrypted; the key only exists after the passcode on /topsecret */
+(async()=>{
+  const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const back=()=>{try{sessionStorage.removeItem('hba-key')}catch(e){}location.replace('/topsecret/')};
+  let raw=null;try{raw=sessionStorage.getItem('hba-key')}catch(e){}
+  if(!raw||!window.crypto||!crypto.subtle){back();return}
+  try{
+    const key=await crypto.subtle.importKey('raw',b64(raw),'AES-GCM',false,['decrypt']);
+    const buf=new Uint8Array(await (await fetch('photos.bin',{cache:'no-store'})).arrayBuffer());
+    const pt=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12)));
+    const dv=new DataView(pt.buffer);const urls=[];let o=0;
+    while(o+4<=pt.length){const n=dv.getUint32(o);o+=4;urls.push(URL.createObjectURL(new Blob([pt.slice(o,o+n)],{type:'image/jpeg'})));o+=n}
+    startApp(urls);document.documentElement.className='';
+  }catch(e){back()}
+})();
+</script>
+</body>
+</html>

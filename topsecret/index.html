@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Top secret</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chewy&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful secret-club door
+   IDEA: a sealed envelope card with a bow, guarded by the cat
+   PICTURE: card with the cartoon bow on top, cat peeking from the corner
+   COLOUR and TYPE: bubblegum pink, hot pink accent; Chewy + Nunito
+   LAYOUT: one centered card on a full pink polka-dot screen */
+:root{color-scheme:light;--pink:#ff4fa3;--deep:#d4127a;--ink:#5a0f3c;--paper:#ffe3ef}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{display:grid;place-items:center;padding:24px 16px;color:var(--ink);font:800 16px/1.4 Nunito,system-ui,sans-serif;
+  background:radial-gradient(circle,#fff6fa 0 18%,transparent 19%) 0 0/46px 46px,radial-gradient(circle,#ffd0e4 0 12%,transparent 13%) 23px 23px/46px 46px,var(--paper);overflow:hidden}
+.card{position:relative;width:min(380px,100%);background:#fff;border-radius:28px;padding:70px 28px 30px;text-align:center;box-shadow:0 8px 0 #ffb1d3,0 24px 48px #a1155a33}
+.bow{position:absolute;left:50%;top:-58px;width:180px;translate:-50% 0;filter:drop-shadow(0 6px 6px #9e0f6e33)}
+h1{margin:0;font:400 clamp(40px,10vw,54px)/1 Chewy,cursive;color:var(--pink);text-shadow:0 3px 0 #ffd0e4}
+p{margin:8px 0 22px;color:#8a3b66}
+form{display:grid;gap:12px}
+input{width:100%;min-height:52px;border:3px solid #ffc2dd;border-radius:16px;padding:12px 16px;font:900 18px/1 Nunito,sans-serif;color:var(--ink);text-align:center;letter-spacing:.12em;background:#fff7fb;outline:none}
+input:focus-visible{border-color:var(--pink)}
+button{min-height:52px;border:0;border-radius:999px;background:var(--pink);color:#fff;font:900 18px/1 Nunito,sans-serif;cursor:pointer;box-shadow:0 5px 0 var(--deep)}
+button:active{translate:0 3px;box-shadow:0 2px 0 var(--deep)}
+button:disabled{opacity:.7;cursor:progress}
+button:focus-visible{outline:3px solid var(--deep);outline-offset:3px}
+.msg{min-height:22px;margin:14px 0 0;color:var(--deep)}
+.card.no{animation:no .45s}
+@keyframes no{20%{transform:translateX(-12px) rotate(-2deg)}40%{transform:translateX(10px) rotate(2deg)}60%{transform:translateX(-7px)}80%{transform:translateX(4px)}}
+.card.yes{animation:yes .6s forwards}
+@keyframes yes{40%{transform:scale(1.06) rotate(-2deg)}100%{transform:scale(.9);opacity:0}}
+.cat{position:fixed;left:max(2vw,8px);bottom:-2px;width:clamp(80px,16vmin,150px)}
+@media(prefers-reduced-motion:reduce){.card.no,.card.yes{animation:none}}
+</style>
+</head>
+<body>
+<main class="card" id="card">
+  <img class="bow" src="/happybirthdayanya/art/bow.webp" alt="">
+  <h1>Top secret</h1>
+  <p>Passcode, please.</p>
+  <form id="f" autocomplete="off">
+    <label for="code" style="position:absolute;left:-9999px">Passcode</label>
+    <input id="code" type="password" inputmode="text" autocapitalize="none" spellcheck="false" placeholder="••••••••" required>
+    <button id="go" type="submit">Unlock</button>
+  </form>
+  <div class="msg" id="msg" aria-live="polite"></div>
+</main>
+<img class="cat" src="/happybirthdayanya/art/cat.webp" alt="Cartoon cat">
+<script>
+{
+const SALT='AypMc5hTHDqcV7X14ZWYBw==',CHECK='2PhHgqOPYVN2aMVNLUAvxo+qYPXRGCbv541FsWNXa5FdJIMTz0dkUPobm5lsy/E=',ITER=600000;
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const f=document.getElementById('f'),input=document.getElementById('code'),go=document.getElementById('go'),msg=document.getElementById('msg'),card=document.getElementById('card');
+const nope=['nope! try again','not quite…','the cat says no','hmm, nice try'];let tries=0;
+function shake(){card.classList.remove('no');void card.offsetWidth;card.classList.add('no')}
+f.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const pass=input.value.trim().toLowerCase();if(!pass)return;
+  if(!window.crypto||!crypto.subtle){msg.textContent='open this page over https to unlock';return}
+  go.disabled=true;msg.textContent='checking…';
+  try{
+    const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+    const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(SALT),iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['decrypt']);
+    const c=b64(CHECK);
+    await crypto.subtle.decrypt({name:'AES-GCM',iv:c.slice(0,12)},key,c.slice(12));
+    const raw=new Uint8Array(await crypto.subtle.exportKey('raw',key));
+    try{sessionStorage.setItem('hba-key',btoa(String.fromCharCode(...raw)))}catch(err){}
+    msg.textContent='unlocking…';card.classList.add('yes');
+    setTimeout(()=>location.href='/happybirthdayanya/',550);
+  }catch(err){
+    msg.textContent=nope[tries++%nope.length];shake();go.disabled=false;input.select();
+  }
+});
+input.focus();
+}
+</script>
+</body>
+</html>
